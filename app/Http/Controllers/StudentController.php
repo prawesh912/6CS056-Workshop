@@ -10,34 +10,36 @@ class StudentController extends Controller
 {
     public function index()
     {
-        return view('student.list', ['students' => Student::all()]);
+        return view('students.list', ['students' => Student::latest()->get()]);
     }
 
     public function create()
     {
-        return view('student.create');
+        return view('students.create');
     }
 
     public function store(StoreStudentRequest $request)
     {
         $student = Student::create($request->validated());
+
         return redirect()->route('students.index')
             ->with('success', "Student {$student->name} created successfully!");
     }
 
     public function show(Student $student)
     {
-        return view('student.detail', ['student' => $student]);
+        return view('students.detail', ['student' => $student]);
     }
 
     public function edit(Student $student)
     {
-        return view('student.edit', ['student' => $student]);
+        return view('students.edit', ['student' => $student]);
     }
 
     public function update(UpdateStudentRequest $request, Student $student)
     {
         $student->update($request->validated());
+
         return redirect()->route('students.show', $student)
             ->with('success', 'Student updated successfully!');
     }
@@ -45,6 +47,7 @@ class StudentController extends Controller
     public function destroy(Student $student)
     {
         $student->delete();
+
         return redirect()->route('students.index')
             ->with('success', 'Student deleted successfully!');
     }

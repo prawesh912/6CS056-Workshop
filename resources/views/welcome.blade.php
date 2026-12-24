@@ -1,12 +1,13 @@
-@extends('layouts.app')
-
-@section('title', 'Training Institute — Workshop 2')
-
-@section('content')
-    <h1>Training Institute Management System — Workshop 2 (MVC)</h1>
-    <p>Refactored into clean MVC architecture with Controllers, Form Requests, Resource Routes, Route Model Binding, Eloquent Casts/Accessors, and Blade Layouts &amp; Partials.</p>
-    <ul>
-        <li><a href="{{ route('students.index') }}">Manage Students</a></li>
-        <li><a href="{{ route('courses.index') }}">Manage Courses</a></li>
-    </ul>
-@endsection
+<x-layouts.app title="Training Institute">
+    <div class="card">
+        <h1>Training Institute Management System</h1>
+        <p>Manage courses (owner-scoped with admin override) and shared institute students securely with Laravel Authentication and Gates.</p>
+        @auth
+            <a href="{{ route('courses.index') }}" class="btn">View Courses</a>
+            <a href="{{ route('students.index') }}" class="btn btn-secondary">View Students</a>
+        @else
+            <a href="{{ route('login') }}" class="btn">Login</a>
+            <a href="{{ route('register') }}" class="btn btn-secondary">Register</a>
+        @endauth
+    </div>
+</x-layouts.app>
