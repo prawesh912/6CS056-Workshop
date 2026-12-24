@@ -5,14 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Training Institute' }}</title>
-    <style>{!! file_exists(resource_path('css/app.css')) ? file_get_contents(resource_path('css/app.css')) : '' !!}</style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body class="min-h-screen flex flex-col bg-gray-50 text-gray-900 antialiased">
     <x-navbar />
-    <main>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <x-alert />
         {{ $slot }}
     </main>
+
     <x-footer />
     @stack('scripts')
 </body>
