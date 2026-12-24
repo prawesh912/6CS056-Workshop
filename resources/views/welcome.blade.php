@@ -1,16 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Training Institute Management System</title>
-</head>
-<body>
-    <h1>Training Institute Management System — Workshop 1</h1>
-    <p>Basic CRUD application built with Laravel Routes, Closures, Validation, Eloquent, and Blade Views.</p>
+@extends('layouts.app')
+
+@section('title', 'Training Institute — Workshop 2')
+
+@section('content')
+    <h1>Training Institute Management System — Workshop 2 (MVC)</h1>
+    <p>Refactored into clean MVC architecture with Controllers, Form Requests, Resource Routes, Route Model Binding, Eloquent Casts/Accessors, and Blade Layouts &amp; Partials.</p>
     <ul>
-        <li><a href="/students">Manage Students</a></li>
-        <li><a href="/courses">Manage Courses</a></li>
+        <li><a href="{{ route('students.index') }}">Manage Students</a></li>
+        <li><a href="{{ route('courses.index') }}">Manage Courses</a></li>
     </ul>
-</body>
-</html>
+@endsection

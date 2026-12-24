@@ -1,22 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Edit Course</title>
-</head>
-<body>
+@extends('layouts.app')
+@section('title', 'Edit Course')
+@section('content')
     <h1>Edit Course</h1>
-    @if($errors->any())
-        <div style="color: red;">
-            <h3>Please fix the following errors:</h3>
-            <ul>
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-    <form action="/courses/{{ $course->id }}" method="POST">
+    @include('partials.errors')
+    <form action="{{ route('courses.update', $course) }}" method="POST">
         @csrf
         @method('PUT')
         <div><label for="name">Name</label><br><input type="text" id="name" name="name" value="{{ old('name', $course->name) }}"></div><br>
@@ -37,6 +24,5 @@
         </div><br>
         <button type="submit">Update Course</button>
     </form>
-    <br><a href="/courses">Back to Courses</a>
-</body>
-</html>
+    <br><a href="{{ route('courses.index') }}">Back to Courses</a>
+@endsection
