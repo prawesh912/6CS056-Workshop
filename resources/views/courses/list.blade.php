@@ -2,11 +2,18 @@
     <div class="card">
         <h1>Courses</h1>
         <p><a href="{{ route('courses.create') }}" class="btn">Create Course</a></p>
+
+        <div class="form-group">
+            <label for="course-search">Search Courses</label>
+            <input type="search" id="course-search" placeholder="Search by course name...">
+        </div>
+        <p id="course-status" style="color:#6b7280;font-size:13px;"></p>
+
         <table>
             <thead>
                 <tr><th>ID</th><th>Name</th><th>Duration</th><th>Fee</th><th>Difficulty</th><th>Actions</th></tr>
             </thead>
-            <tbody>
+            <tbody id="course-results">
                 @forelse($courses as $course)
                     <tr>
                         <td>{{ $course->id }}</td>
@@ -32,4 +39,84 @@
             </tbody>
         </table>
     </div>
+
+    @push('scripts')
+    <script>
+        const searchInput = document.querySelector('#course-search');
+        const courseResults = document.querySelector('#course-results');
+        const courseStatus = document.querySelector('#course-status');
+        let searchTimeout = null;
+        let courseAbortController = null;
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value ?? '';
+            return div.innerHTML;
+        }
+
+        function buildTableRow(course) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+            return `
+                <tr>
+                    <td>${course.id}</td>
+                    <td>${escapeHtml(course.name)}</td>
+                    <td>${course.duration} weeks</td>
+                    <td>Rs. ${Number(course.fee).toFixed(2)}</td>
+                    <td>${escapeHtml(course.difficulty)}</td>
+                    <td>
+                        <a href="/courses/${course.id}">View</a>
+                        <a href="/courses/${course.id}/edit">Edit</a>
+                        <form action="/courses/${course.id}" method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this record?')">
+                            <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="btn btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            `;
+        }
+
+        async function searchCourses(search) {
+            if (courseAbortController) {
+                courseAbortController.abort();
+            }
+            courseAbortController = new AbortController();
+
+            const params = new URLSearchParams({ search });
+            courseStatus.textContent = 'Searching...';
+
+            try {
+                const response = await fetch(`/courses/search?${params.toString()}`, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: courseAbortController.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server returned status ${response.status}`);
+                }
+
+                const courses = await response.json();
+                courseStatus.textContent = `${courses.length} course(s) found.`;
+
+                if (courses.length === 0) {
+                    courseResults.innerHTML = '<tr><td colspan="6">No courses found.</td></tr>';
+                    return;
+                }
+
+                courseResults.innerHTML = courses.map(buildTableRow).join('');
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                console.error(error);
+                courseStatus.textContent = 'Failed to load courses. Please try again.';
+                courseResults.innerHTML = '<tr><td colspan="6">Error loading courses.</td></tr>';
+            }
+        }
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimeout);
+            const value = this.value;
+            searchTimeout = setTimeout(() => searchCourses(value), 300);
+        });
+    </script>
+    @endpush
 </x-layouts.app>

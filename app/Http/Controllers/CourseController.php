@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -18,6 +19,22 @@ class CourseController extends Controller
             : $user->courses()->with('user')->latest()->get();
 
         return view('courses.list', ['courses' => $courses]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $search = trim((string) $request->query('search', ''));
+
+        $query = $user->isAdmin() ? Course::query() : $user->courses()->getQuery();
+
+        if ($search !== '') {
+            $query->where('name', 'like', '%' . $search . '%');
+        }
+
+        $courses = $query->latest()->get(['id', 'name', 'duration', 'fee', 'difficulty', 'is_active']);
+
+        return response()->json($courses);
     }
 
     public function create()
@@ -36,14 +53,12 @@ class CourseController extends Controller
     public function show(Course $course)
     {
         Gate::authorize('manage-course', $course);
-
         return view('courses.detail', ['course' => $course]);
     }
 
     public function edit(Course $course)
     {
         Gate::authorize('manage-course', $course);
-
         return view('courses.edit', ['course' => $course]);
     }
 

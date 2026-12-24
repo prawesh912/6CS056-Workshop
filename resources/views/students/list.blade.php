@@ -2,31 +2,136 @@
     <div class="card">
         <h1>Students</h1>
         <p><a href="{{ route('students.create') }}" class="btn">Add Student</a></p>
+
+        <div class="form-group">
+            <label for="student-search">Search Students</label>
+            <input type="search" id="student-search" placeholder="Search students by name, email, or phone...">
+        </div>
+        <p id="student-status" style="color:#6b7280;font-size:13px;"></p>
+
         <table>
             <thead>
                 <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Actions</th></tr>
             </thead>
-            <tbody>
-                @forelse($students as $student)
-                    <tr>
-                        <td>{{ $student->id }}</td>
-                        <td>{{ $student->name }}</td>
-                        <td>{{ $student->email }}</td>
-                        <td>{{ $student->phone }}</td>
-                        <td>
-                            <a href="{{ route('students.show', $student) }}">View</a>
-                            <a href="{{ route('students.edit', $student) }}">Edit</a>
-                            <form action="{{ route('students.destroy', $student) }}" method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this record?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5">No students found.</td></tr>
-                @endforelse
+            <tbody id="student-table-body">
+                {{-- Students will be loaded using Fetch API --}}
             </tbody>
         </table>
+
+        <div id="student-pagination" style="margin-top:16px;display:flex;align-items:center;gap:12px;">
+            <button type="button" id="student-previous" class="btn btn-secondary" disabled>Previous</button>
+            <span id="student-page">Page 1 of 1</span>
+            <button type="button" id="student-next" class="btn btn-secondary" disabled>Next</button>
+        </div>
     </div>
+
+    @push('scripts')
+    <script>
+        let currentStudentPage = 1;
+        let lastStudentPage = 1;
+        let studentController = null;
+        let studentSearchTimeout = null;
+
+        const studentTableBody = document.querySelector('#student-table-body');
+        const studentSearchInput = document.querySelector('#student-search');
+        const studentStatus = document.querySelector('#student-status');
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value ?? '';
+            return div.innerHTML;
+        }
+
+        function renderStudents(data) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+            if (!data.students || data.students.length === 0) {
+                studentTableBody.innerHTML = '<tr><td colspan="5">No students found.</td></tr>';
+                return;
+            }
+
+            studentTableBody.innerHTML = data.students.map(student => `
+                <tr>
+                    <td>${student.id}</td>
+                    <td>${escapeHtml(student.name)}</td>
+                    <td>${escapeHtml(student.email)}</td>
+                    <td>${escapeHtml(student.phone)}</td>
+                    <td>
+                        <a href="/students/${student.id}">View</a>
+                        <a href="/students/${student.id}/edit">Edit</a>
+                        <form action="/students/${student.id}" method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this record?')">
+                            <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="btn btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStudentPagination(current, last) {
+            const previousButton = document.querySelector('#student-previous');
+            const nextButton = document.querySelector('#student-next');
+            const pageLabel = document.querySelector('#student-page');
+
+            previousButton.disabled = current <= 1;
+            nextButton.disabled = current >= last;
+            pageLabel.textContent = `Page ${current} of ${last}`;
+        }
+
+        async function loadStudents(page = 1) {
+            if (studentController) {
+                studentController.abort();
+            }
+            studentController = new AbortController();
+
+            const search = studentSearchInput.value.trim();
+            const params = new URLSearchParams({ page: String(page) });
+            if (search) params.set('search', search);
+
+            studentStatus.textContent = 'Loading students...';
+
+            try {
+                const response = await fetch(`/students/data?${params.toString()}`, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: studentController.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server returned status ${response.status}`);
+                }
+
+                const data = await response.json();
+                renderStudents(data);
+                currentStudentPage = data.current_page;
+                lastStudentPage = data.last_page;
+                updateStudentPagination(currentStudentPage, lastStudentPage);
+                studentStatus.textContent = `Showing ${data.students.length} of ${data.total} student(s).`;
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                console.error(error);
+                studentStatus.textContent = 'Unable to load students. Please try again.';
+                studentTableBody.innerHTML = '<tr><td colspan="5">Error loading students.</td></tr>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => loadStudents(1));
+
+        document.querySelector('#student-next').addEventListener('click', () => {
+            if (currentStudentPage < lastStudentPage) {
+                loadStudents(currentStudentPage + 1);
+            }
+        });
+
+        document.querySelector('#student-previous').addEventListener('click', () => {
+            if (currentStudentPage > 1) {
+                loadStudents(currentStudentPage - 1);
+            }
+        });
+
+        studentSearchInput.addEventListener('input', () => {
+            clearTimeout(studentSearchTimeout);
+            studentSearchTimeout = setTimeout(() => loadStudents(1), 300);
+        });
+    </script>
+    @endpush
 </x-layouts.app>
